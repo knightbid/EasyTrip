@@ -166,8 +166,10 @@
         (async () => {
             try {
                 if (typeof initializeApp === 'undefined' || !initializeApp) {
+                    console.log('Importing Firebase modules...');
                     const fbApp = await import('https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js');
                     const fbFire = await import('https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js');
+                    console.log('Firebase modules imported', { fbAppKeys: Object.keys(fbApp || {}), fbFireKeys: Object.keys(fbFire || {}) });
                     initializeApp = fbApp.initializeApp;
                     getFirestore = fbFire.getFirestore || fbFire.initializeFirestore;
                     collection = fbFire.collection;
@@ -179,14 +181,20 @@
                     serverTimestamp = fbFire.serverTimestamp;
                 }
 
+                if (typeof initializeApp !== 'function') throw new Error('initializeApp not available after import');
                 const firebaseApp = initializeApp(firebaseConfig);
-                console.log("Firebase App initialized:", firebaseApp.name);
+                console.log('Firebase App initialized:', firebaseApp && firebaseApp.name);
                 // Use getFirestore if available (modular SDK)
-                db = (getFirestore && typeof getFirestore === 'function') ? getFirestore(firebaseApp) : null;
+                if (getFirestore && typeof getFirestore === 'function') {
+                    db = getFirestore(firebaseApp);
+                    console.log('getFirestore produced db:', !!db);
+                } else {
+                    console.warn('getFirestore is not a function; db left undefined');
+                }
             } catch (e) {
-                console.error("Firebase Initialization Error:", e);
+                console.error('Firebase Initialization Error:', e);
                 const loaderText = document.getElementById('loader-text');
-                if (loaderText) loaderText.innerText = "Lỗi kết nối. Vui lòng tải lại.";
+                if (loaderText) loaderText.innerText = 'Lỗi kết nối. Vui lòng tải lại.';
             }
         })();
 
@@ -318,8 +326,10 @@
             const ensureFirebase = async () => {
                 if (typeof initializeApp === 'undefined' || !initializeApp) {
                     try {
+                        console.log('ensureFirebase: importing firebase modules');
                         const fbApp = await import('https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js');
                         const fbFire = await import('https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js');
+                        console.log('ensureFirebase: imports done');
                         initializeApp = fbApp.initializeApp;
                         // Use getFirestore for browser SDK
                         getFirestore = fbFire.getFirestore || fbFire.initializeFirestore;
@@ -330,6 +340,11 @@
                         updateDoc = fbFire.updateDoc;
                         deleteDoc = fbFire.deleteDoc;
                         serverTimestamp = fbFire.serverTimestamp;
+                        console.log('ensureFirebase: assigned firestore helpers', {
+                            hasGetFirestore: !!getFirestore,
+                            hasCollection: !!collection,
+                            hasOnSnapshot: !!onSnapshot,
+                        });
                     } catch (err) {
                         console.warn('Firebase dynamic import failed:', err);
                         // Leave db undefined and fallback to offline UI
@@ -341,7 +356,7 @@
                     if (!db && typeof initializeApp === 'function' && typeof getFirestore === 'function') {
                         const firebaseApp = initializeApp(firebaseConfig);
                         db = getFirestore(firebaseApp);
-                        console.log('Firebase initialized inside ensureFirebase');
+                        console.log('Firebase initialized inside ensureFirebase', { db: !!db });
                     }
                 } catch (err) {
                     console.warn('Failed to initialize Firebase in ensureFirebase:', err);
@@ -351,30 +366,57 @@
             (async () => {
                 await ensureFirebase();
                 if (!db) {
+                    console.warn('Firestore `db` is not initialized after ensureFirebase');
                     finish();
                     return;
                 }
 
-                const q = collection(db, TRIPS_COLLECTION);
+                if (typeof collection !== 'function') {
+                    console.error('`collection` helper is not available or not a function', { collection });
+                    finish();
+                    return;
+                }
+
+                console.log('Creating query for collection', TRIPS_COLLECTION);
+                let q;
+                try {
+                    q = collection(db, TRIPS_COLLECTION);
+                } catch (err) {
+                    console.error('Failed to create collection query', err, { db, TRIPS_COLLECTION });
+                    finish();
+                    return;
+                }
+
+                if (typeof onSnapshot !== 'function') {
+                    console.error('`onSnapshot` helper is not available or not a function', { onSnapshot });
+                    finish();
+                    return;
+                }
 
                 onSnapshot(q, (snapshot) => {
                     finish();
-                    const tripsData = [];
-                    snapshot.forEach((doc) => {
-                        tripsData.push({ id: doc.id, ...doc.data() });
-                    });
+                    try {
+                        const tripsData = [];
+                        snapshot.forEach((doc) => {
+                            tripsData.push({ id: doc.id, ...doc.data() });
+                        });
 
-                    store.trips = tripsData.sort((a, b) => {
-                        const timeA = a.createdAt?.seconds || 0;
-                        const timeB = b.createdAt?.seconds || 0;
-                        return timeB - timeA;
-                    });
+                        store.trips = tripsData.sort((a, b) => {
+                            const timeA = a.createdAt?.seconds || 0;
+                            const timeB = b.createdAt?.seconds || 0;
+                            return timeB - timeA;
+                        });
 
-                    checkShareLink();
-                    render();
+                        checkShareLink();
+                        render();
+                    } catch (err) {
+                        console.error('Error processing snapshot:', err, { snapshot });
+                        checkShareLink();
+                        render();
+                    }
                 }, (error) => {
                     finish();
-                    console.error("Firebase Error:", error);
+                    console.error('Firebase onSnapshot Error:', error, { db, TRIPS_COLLECTION, q });
                     checkShareLink();
                     render();
                 });
