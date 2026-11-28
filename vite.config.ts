@@ -8,6 +8,7 @@ export default defineConfig(({ mode }) => {
       server: {
         port: 3000,
         host: '0.0.0.0',
+        allowedHosts: ['sb-63efs2h5zs5o.vercel.run'],
       },
       plugins: [react()],
       define: {
