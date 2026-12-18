@@ -1041,6 +1041,29 @@
         // --- RENDER FUNCTIONS ---
         const app = document.getElementById('app');
         const modalContainer = document.getElementById('modal-container');
+        const tripListHeadlines = [
+            'Đi chơi cho đời bớt chán!',
+            'Xách balo lên, bill tính sau!',
+            'Đi đâu cũng được, miễn chia bill!',
+            'Hội mê xê dịch, ngại tính tiền!',
+            'Chuyến đi vui vẻ, ví tiền mạnh mẽ!',
+            'Lên lịch đi chơi, xuống tiền thật khéo!',
+            'Đi chơi hết mình, chia tiền hết tình!',
+            'Team mình lại chuẩn bị hao ví!',
+            'Du lịch có hội, thanh toán có app!',
+            'Đi một chuyến, nhớ nhau cả đời… nhớ cả bill!',
+            'Nơi lưu giữ ảnh đẹp và hóa đơn!',
+            'Chuyến đi của hội không ngại chia tiền!',
+            'Đi chơi thôi, đừng hỏi ai nợ ai!',
+            'Bản đồ mở rồi, ví tiền sẵn sàng chưa?',
+            'Cùng nhau vi vu, chia bill thật ru!',
+            'Hội bạn thân và những chiếc hóa đơn!',
+            'Đi cho biết đó biết đây, về chia chi phí cho ngay!',
+            'Mỗi chuyến đi là một lần luyện phép tính!',
+            'Tụ tập lên kèo, EasyTrip lo chia tiền!',
+            'Đi chơi có bạn, chia tiền có EasyTrip!'
+        ];
+        const tripListHeadline = tripListHeadlines[Math.floor(Math.random() * tripListHeadlines.length)];
 
         const renderTripList = () => {
             const tripsHtml = store.trips.length === 0
@@ -1073,7 +1096,7 @@
             return `
                 <div class="container mx-auto px-4 py-8 max-w-5xl">
                     <div class="flex justify-between items-center mb-8">
-                        <h1 class="text-3xl font-bold text-gray-900">Chuyến Đi Của Bạn</h1>
+                        <h1 class="text-3xl font-bold text-gray-900">${tripListHeadline}</h1>
                         <button data-action="toggle-create-form" class="box-btn bg-indigo-600 text-white px-4 py-2 rounded-md flex items-center gap-2 hover:bg-indigo-700 transition-colors shadow-sm">
                             <i data-lucide="plus" class="w-5 h-5"></i> Tạo Chuyến Đi
                         </button>
